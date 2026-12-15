@@ -25,6 +25,7 @@ import (
 	"github.com/openrport/openrport/db/sqlite"
 	rportplus "github.com/openrport/openrport/plus"
 	"github.com/openrport/openrport/server/caddy"
+	"github.com/openrport/openrport/server/pairing"
 
 	"github.com/openrport/openrport/share/files"
 
@@ -337,6 +338,7 @@ type Config struct {
 	SMTP          SMTPConfig           `mapstructure:"smtp"`
 	Monitoring    MonitoringConfig     `mapstructure:"monitoring"`
 	Notifications NotificationsConfig  `mapstructure:"notifications"`
+	Pairing       pairing.Config       `mapstructure:"pairing"`
 	PlusConfig    rportplus.PlusConfig `mapstructure:",squash"`
 }
 
@@ -414,6 +416,10 @@ func (c *Config) ParseAndValidate(mLog *logger.MemLogger) error {
 
 	if c.Server.DataDir == "" {
 		return errors.New("'data directory path' cannot be empty")
+	}
+
+	if err := c.Pairing.ParseAndValidate(c.Server.DataDir); err != nil {
+		return err
 	}
 
 	if c.Server.PurgeDisconnectedClients && c.Server.KeepDisconnectedClients != 0 && (c.Server.KeepDisconnectedClients.Nanoseconds() < MinKeepDisconnectedClients.Nanoseconds() ||

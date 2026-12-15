@@ -30,6 +30,8 @@ import (
 	"github.com/openrport/openrport/server/notifications/channels/scriptRunner"
 	"github.com/openrport/openrport/server/notifications/channels/toLog"
 	notificationsSQLite "github.com/openrport/openrport/server/notifications/repository/sqlite"
+	"github.com/openrport/openrport/server/pairing"
+	"github.com/openrport/openrport/server/routes"
 
 	"github.com/openrport/openrport/server/api/authorization"
 	"github.com/openrport/openrport/server/api/session"
@@ -72,6 +74,7 @@ type APIListener struct {
 	bannedUsers       *security.BanList
 	bannedIPs         *security.MaxBadAttemptsBanList
 	twoFASrv          TwoFAService
+	pairingService    *pairing.Service
 
 	testDone chan bool // is used only in tests to be able to wait until async task is done
 
@@ -254,6 +257,11 @@ func NewAPIListener(
 	}
 
 	a.errResponseLogger = allog.Fork("error-response")
+
+	if config.Pairing.Enabled {
+		a.pairingService = pairing.NewService(config.Pairing, routes.AllRoutesPrefix)
+		allog.Infof("built-in pairing service enabled on %s, client archives are read from %s", a.pairingService.BaseURL(), config.Pairing.DownloadsDir)
+	}
 
 	if config.API.IsTwoFAOn() {
 		var msgSrv message.Service

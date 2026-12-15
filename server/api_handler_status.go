@@ -23,13 +23,18 @@ func (al *APIListener) handleGetStatus(w http.ResponseWriter, req *http.Request)
 		twoFADelivery = "totp_authenticator_app"
 	}
 
+	pairingURL := al.config.Server.PairingURL
+	if al.pairingService != nil {
+		pairingURL = al.pairingService.BaseURL()
+	}
+
 	response := api.NewSuccessPayload(map[string]interface{}{
 		"version":                   chshare.BuildVersion,
 		"clients_connected":         countActive,
 		"clients_disconnected":      countDisconnected,
 		"fingerprint":               al.fingerprint,
 		"connect_url":               al.config.Server.URL,
-		"pairing_url":               al.config.Server.PairingURL,
+		"pairing_url":               pairingURL,
 		"clients_auth_source":       al.clientAuthProvider.Source(),
 		"clients_auth_mode":         al.getClientsAuthMode(),
 		"users_auth_source":         al.userService.GetProviderType(),

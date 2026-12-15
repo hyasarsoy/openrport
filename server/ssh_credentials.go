@@ -16,7 +16,7 @@ import (
 const sshCredentialsTokenCookie = "token"
 
 // sshCredentialsScopeURI is the API route the token must be valid for to use stored credentials.
-const sshCredentialsScopeURI = "/api/v1/vault"
+const sshCredentialsScopeURI = "/api/v1/vault" //nolint:gosec // a route, not a credential
 
 // ListSSHCredentials implements clienttunnel.SSHCredentialProvider.
 // It returns the vault entries with a key like "ssh:<username>" of the client and those not bound to a client.

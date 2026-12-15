@@ -80,3 +80,11 @@ Each use is written to the log of the server with the user, the client and the I
 
 Keep in mind: everybody who can use a stored credential gets a shell on the remote machine with it.
 Restrict the vault entries with `required_group`, and tunnels with `acl`.
+
+## The session cookie and other tunnels
+
+Browsers send the cookie of the user interface to every port of the host name, so to all tunnels with a http proxy
+as well. The rport server removes the cookies `token` and `is_authenticated` from requests before it forwards them
+to the service behind a `http` or `https` tunnel. A script of such a service running in the browser can still read
+the cookie. Open tunnels with a http proxy to trusted services only, or serve the tunnels under another host name
+with `tunnel_host`. Stored credentials are not available then.

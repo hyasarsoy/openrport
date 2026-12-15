@@ -139,13 +139,22 @@ func (u *Updates) sendUpdates() {
 	}
 }
 
+// SetConn sets the connection to the server. A status that has been collected before is sent right away.
+// Without this, a status collected while there was no connection would not be sent before the next refresh.
 func (u *Updates) SetConn(c ssh.Conn) {
 	u.mtx.Lock()
-	defer u.mtx.Unlock()
-
 	u.conn = c
+	hasStatus := u.status != nil
+	u.mtx.Unlock()
+
+	if c != nil && hasStatus {
+		go u.sendUpdates()
+	}
 }
 
 func (u *Updates) Stop() {
+	u.mtx.Lock()
+	defer u.mtx.Unlock()
+
 	u.conn = nil
 }

@@ -132,7 +132,8 @@ func TestUpdates(t *testing.T) {
 			updates.Start(ctx)
 
 			mockConn := &mockSSHConn{
-				requests: make(chan mockSSHRequest, tc.NumRequests),
+				// The status can be sent once more than expected, when the connection is set after the first refresh.
+				requests: make(chan mockSSHRequest, tc.NumRequests+2),
 			}
 			updates.SetConn(mockConn)
 

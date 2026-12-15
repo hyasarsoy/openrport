@@ -19,9 +19,25 @@ The javascript of the terminal is served by the rport server itself. No other ho
   Private keys in the OpenSSH format and ed25519 keys are not supported by older versions.
 * `tunnel_proxy_cert_file` and `tunnel_proxy_key_file` must be set up, as for the RDP proxy.
 
+## Install guacd
+
+The `guacd` packages of most distributions are too old. The official container image works without further setup.
+It has to use the network of the host, because it connects to the tunnels on 127.0.0.1.
+
+```shell
+docker run -d --name guacd --restart unless-stopped --network host guacamole/guacd:1.5.5 \
+  /opt/guacamole/sbin/guacd -b 127.0.0.1 -L info -f
+```
+
+Then set `guacd_address = "127.0.0.1:4822"` in the `[server]` section. The rport server refuses to start, if
+`guacd_address` is set and `guacd` is not reachable. Start it after `guacd`.
+
 ## Open a terminal
 
-Create the tunnel with the scheme `ssh` and the http proxy.
+With the patched user interface (see `scripts/frontend`), choose the service SSH in "Add tunnel" and leave
+"Open SSH in the browser" checked. "Launch Tunnel" opens the terminal.
+
+Without the user interface, create the tunnel with the scheme `ssh` and the http proxy.
 
 ```bash
 curl -u admin:<PASSWORD> -X PUT \
@@ -44,6 +60,10 @@ of the type `secret` with
 * the key `ssh:<username>`, for example `ssh:root`,
 * the password or the private key in PEM format as value,
 * the client ID of the machine. An entry without client ID can be used for all clients.
+
+In the user interface, vault entries are the "Documents" of a client. Create a document with the title
+`ssh:<username>` and replace its content by the password or the private key. Documents have the type `markdown`.
+Their content is visible to every user with the permission `vault`. Use the API to store an entry of the type `secret`.
 
 The form of the terminal then offers the entry as "Stored credential". The secret is sent from the vault to
 `guacd` only. It is never sent to the browser.

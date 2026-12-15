@@ -331,9 +331,10 @@ func TestSSHTunnelStarterStoredCredentialRejected(t *testing.T) {
 		noProvider   bool
 		wantMessage  string
 		wantGetCalls int
+		wantStatus   int
 	}{
-		{name: "other origin", origin: "https://evil.example.com", credential: "7", wantMessage: "from this page only"},
-		{name: "other port of the same host", origin: "https://rport.example.com", credential: "7", wantMessage: "from this page only"},
+		{name: "other origin", origin: "https://evil.example.com", credential: "7", wantMessage: "from this page only", wantStatus: http.StatusForbidden},
+		{name: "other port of the same host", origin: "https://rport.example.com", credential: "7", wantMessage: "from this page only", wantStatus: http.StatusForbidden},
 		{name: "invalid id", credential: "7 OR 1", wantMessage: "Invalid stored credential."},
 		{name: "unknown id", credential: "9", wantMessage: "does not exist for this client", wantGetCalls: 1},
 		{name: "not signed in", credential: "7", getErr: ErrSSHCredentialsNotAuthenticated, wantMessage: "Sign in to the rport user interface", wantGetCalls: 1},
@@ -354,7 +355,11 @@ func TestSSHTunnelStarterStoredCredentialRejected(t *testing.T) {
 
 			w := postForm(handler, tc.origin, url.Values{"credential": {tc.credential}, "username": {"bob"}, "password": {"manual"}})
 
-			require.Equal(t, http.StatusOK, w.Code)
+			wantStatus := tc.wantStatus
+			if wantStatus == 0 {
+				wantStatus = http.StatusOK
+			}
+			require.Equal(t, wantStatus, w.Code)
 			body := w.Body.String()
 			assert.Contains(t, body, tc.wantMessage)
 			assert.NotContains(t, body, "top-secret")

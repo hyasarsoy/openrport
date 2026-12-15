@@ -9,7 +9,10 @@ set -e
 
 INPUT_ARCH=$1
 BIN_FILE=$(pwd)/dist/rport_linux_${INPUT_ARCH}/rport
-DST_ARCH=${INPUT_ARCH//amd64_v1/x86_64}
+# goreleaser v2 appends the micro architecture level to the folder names
+DST_ARCH=${INPUT_ARCH//_v8.0/}
+DST_ARCH=${DST_ARCH//_sse2/}
+DST_ARCH=${DST_ARCH//amd64_v1/x86_64}
 DST_ARCH=${DST_ARCH//386/i686}
 DST_ARCH=${DST_ARCH//arm64/aarch64}
 

@@ -19,7 +19,8 @@ except IndexError:
 
 headers = {"Authorization": "Bearer " + github_token}
 r = requests.get(
-    "https://api.github.com/repos/openrport/openrport/releases?page=1&per_page=5",
+    "https://api.github.com/repos/%s/releases?page=1&per_page=5"
+    % os.environ.get("GITHUB_REPOSITORY", "openrport/openrport"),
     headers=headers,
 )
 if r.status_code != 200:

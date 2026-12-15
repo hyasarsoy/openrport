@@ -160,7 +160,7 @@ Verification code: 05Nfqm (valid 10m0s)
 1. Verify this code using [`/verify-2fa`](https://apidoc.openrport.io/master/#operation/Verify2faPost) endpoint and provide
    token that you received after login as Bearer Auth header (e.g. `Authorization: Bearer eyJhbGciOiJIUz...SNIP...SNAP`).
 2. If login token is valid and the provided code is correct, this API returns an auth JWT token that can be further used
-   for any requests as listed in [here](no02-api-auth.md#bearer-token-auth). For example:
+   for any requests as listed in [bearer token auth](no02-api-auth.md#bearer-token-auth). For example:
 
 ```shell
 curl -s http://localhost:3000/api/v1/verify-2fa -H "Content-Type: application/json" -X POST \
@@ -468,7 +468,7 @@ INSERT INTO groups VALUES('admin','Administrators');
 {{< /tabs >}}
 
 This creates a user `admin` with the password `password`. To use another password, create the appropriate bcrypt hash
-[here](https://bcrypt-generator.com/) or use `htpasswd` on the command line.
+with the [bcrypt generator](https://bcrypt-generator.com/) or use `htpasswd` on the command line.
 
 ### Extended group permissions additional fields
 

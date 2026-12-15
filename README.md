@@ -25,6 +25,20 @@ Restart the rport server
 sudo systemctl start rportd.service
 ```
 
+### Pairing without an external service
+
+The rport server can do the pairing itself. Pairing codes, installer scripts and the client archives are then
+served by your own server, and no client credentials are sent to a third party.
+
+```
+[pairing]
+  enabled = true
+  url = "https://rport.example.com"
+```
+
+Copy the client archives of a release to `<data_dir>/pairing-downloads` and restart the server.
+Read more in [docs/content/advanced/no24-built-in-pairing.md](docs/content/advanced/no24-built-in-pairing.md).
+
 ## At a glance
 
 <!-- markdownlint-restore -->

@@ -24,6 +24,7 @@ import (
 	"github.com/openrport/openrport/server/api/message"
 	auditlog "github.com/openrport/openrport/server/auditlog/config"
 	"github.com/openrport/openrport/server/chconfig"
+	"github.com/openrport/openrport/server/pairing"
 	chshare "github.com/openrport/openrport/share"
 	"github.com/openrport/openrport/share/files"
 )
@@ -367,6 +368,10 @@ func init() {
 	viperCfg.SetDefault("api.audit_log_rotation", auditlog.RotationMonthly)
 	viperCfg.SetDefault("monitoring.data_storage_duration", DefaultMonitoringDataStorageDuration)
 	viperCfg.SetDefault("monitoring.enabled", true)
+	viperCfg.SetDefault("pairing.enabled", false)
+	viperCfg.SetDefault("pairing.require_auth", true)
+	viperCfg.SetDefault("pairing.single_use_codes", true)
+	viperCfg.SetDefault("pairing.code_ttl", pairing.DefaultCodeTTL)
 	viperCfg.SetDefault("api.max_request_bytes", DefaultMaxRequestBytes)
 	viperCfg.SetDefault("api.max_filepush_size", DefaultMaxFilePushBytes)
 	viperCfg.SetDefault("api.enable_ws_test_endpoints", false)

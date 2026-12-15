@@ -12,6 +12,7 @@ import (
 	"github.com/openrport/openrport/plus/capabilities/oauth"
 	"github.com/openrport/openrport/server/api/middleware"
 	"github.com/openrport/openrport/server/api/users"
+	"github.com/openrport/openrport/server/pairing"
 	"github.com/openrport/openrport/server/routes"
 	"github.com/openrport/openrport/share/security"
 )
@@ -136,6 +137,21 @@ func (al *APIListener) initRouter() {
 
 	adminOnly.HandleFunc("/notification-logs", al.handleGetNotifications).Methods(http.MethodGet)
 	adminOnly.HandleFunc("/notification-logs/{notification_id}", al.handleGetNotificationDetails).Methods(http.MethodGet)
+
+	if al.pairingService != nil {
+		// Creating a pairing code hands out client credentials, by default this is left to administrators.
+		// Without authentication the request still has to carry valid client credentials.
+		createPairing := api.NewRoute().Subrouter()
+		if al.config.Pairing.RequireAuth {
+			createPairing = adminOnly
+		}
+		createPairing.HandleFunc(pairing.RoutePrefix, al.handlePostPairing).Methods(http.MethodPost)
+		createPairing.HandleFunc(pairing.RoutePrefix+"/", al.handlePostPairing).Methods(http.MethodPost)
+
+		// The installer and the client archives are fetched by machines that have nothing but the pairing code.
+		api.HandleFunc(pairing.RoutePrefix+"/download/{"+routes.ParamPairingFile+"}", al.handleGetPairingDownload).Methods(http.MethodGet)
+		api.HandleFunc(pairing.RoutePrefix+"/{"+routes.ParamPairingCode+":[0-9a-zA-Z]+}", al.handleGetPairingInstaller).Methods(http.MethodGet)
+	}
 
 	commands := secureAPI.NewRoute().Subrouter()
 	commands.Use(al.permissionsMiddleware(users.PermissionCommands))

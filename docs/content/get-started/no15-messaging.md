@@ -44,7 +44,7 @@ Optional:
 
 ## Pushover
 
-Follow a [link](https://support.pushover.net/i7-what-is-pushover-and-how-do-i-use-it) to have a quick Pushover intro.
+Read [what is Pushover and how do I use it](https://support.pushover.net/i7-what-is-pushover-and-how-do-i-use-it) for a quick intro.
 
 In order to enable sending messages via pushover:
 

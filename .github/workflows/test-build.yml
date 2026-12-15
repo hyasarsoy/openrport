@@ -5,14 +5,16 @@ jobs:
   build_n_run:
     name: Build, test and upload
     runs-on: ubuntu-latest
+    env:
+      UPLOAD_TOKEN: ${{ secrets.UPLOAD_TOKEN }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
 
       - name: Set up Go
-        uses: actions/setup-go@v2
+        uses: actions/setup-go@v7
         with:
-          go-version: 1.21
+          go-version-file: go.mod
 
       - name: Build
         # set rport version to {date-time}-{github-master-head-sha}
@@ -34,8 +36,8 @@ jobs:
           bash .github/scripts/start_rport.sh
 
       - name: Upload Build to downloads.openrport.io
-        env:
-          UPLOAD_TOKEN: ${{ secrets.UPLOAD_TOKEN }}
+        # needs the upload token of the download server, skipped in repositories that do not have it
+        if: ${{ env.UPLOAD_TOKEN != '' }}
         shell: bash
         run: |
           VERSION=$(cat version.txt | cut -d" " -f1)

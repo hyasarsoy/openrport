@@ -16,6 +16,8 @@ const (
 	ParamProblemID        = "problem_id"
 	ParamNotificationID   = "notification_id"
 	ParamSampleDataChoice = "sample_data_choice"
+	ParamPairingCode      = "pairing_code"
+	ParamPairingFile      = "pairing_file"
 
 	AllRoutesPrefix             = "/api/v1"
 	AuthRoutesPrefix            = "/auth"

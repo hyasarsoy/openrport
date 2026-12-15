@@ -53,7 +53,7 @@ docker-golangci-lint:
 	docker run -it --rm \
 		-v ${PWD}:${PWD} \
 		-w ${PWD} \
-		golangci/golangci-lint:v1.45 golangci-lint -c .golangci.yml run
+		golangci/golangci-lint:v2.16.0 golangci-lint -c .golangci.yml run
 
 fmt:
 	goimports -w .

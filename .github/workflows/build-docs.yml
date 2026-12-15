@@ -11,13 +11,13 @@ permissions:
 jobs:
   docs:
     name: Build and deploy docs
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
 
       - name: Markdown Lint
         run: |
@@ -35,13 +35,18 @@ jobs:
           ~/hugo --minify
           find public
 
+      # Publishing needs GitHub Pages to be enabled for the repository.
+      # Set the repository variable DEPLOY_DOCS to "true" to turn it on.
       - name: Setup Pages
-        uses: actions/configure-pages@v1
+        if: ${{ vars.DEPLOY_DOCS == 'true' }}
+        uses: actions/configure-pages@v6
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v1
+        if: ${{ vars.DEPLOY_DOCS == 'true' }}
+        uses: actions/upload-pages-artifact@v5
         with:
           path: './docs/public'
       - name: Deploy to GitHub Pages
+        if: ${{ vars.DEPLOY_DOCS == 'true' }}
         id: deployment
-        uses: actions/deploy-pages@main
+        uses: actions/deploy-pages@v5

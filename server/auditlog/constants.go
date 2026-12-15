@@ -21,6 +21,7 @@ const (
 	ApplicationClient          = "client"
 	ApplicationClientACL       = "client.acl"
 	ApplicationClientAuth      = "client.auth"
+	ApplicationClientPairing   = "client.pairing"
 	ApplicationClientGroup     = "client.group"
 	ApplicationClientTunnel    = "client.tunnel"
 	ApplicationClientCommand   = "client.command"

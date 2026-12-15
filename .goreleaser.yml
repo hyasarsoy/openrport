@@ -1,3 +1,4 @@
+version: 2
 env:
   - CGO_ENABLED=0
   - PROJECT=github.com/openrport/openrport
@@ -60,11 +61,12 @@ archives:
       {{- else }}{{ .Arch }}{{ end }}
       {{- if .Arm }}v{{ .Arm }}{{ end }}
       {{- if .Mips }}_{{ .Mips }}{{ end }}
-    builds:
+    ids:
       - rport
     format_overrides:
       - goos: windows
-        format: zip
+        formats:
+          - zip
     files:
       - rport.example.conf
   - id: rportd-only
@@ -75,19 +77,17 @@ archives:
       {{- else }}{{ .Arch }}{{ end }}
       {{- if .Arm }}v{{ .Arm }}{{ end }}
       {{- if .Mips }}_{{ .Mips }}{{ end }}
-    builds:
+    ids:
       - rportd
     files:
       - rportd.example.conf
 checksum:
   name_template: 'checksums.txt'
 snapshot:
-  name_template: '{{ .Tag }}'
+  version_template: '{{ .Tag }}'
 changelog:
   sort: asc
 release:
-  github:
-    owner: openrport
-    name: openrport
+  # published to the repository the workflow runs in
   draft: true
   prerelease: true

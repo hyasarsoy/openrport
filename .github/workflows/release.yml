@@ -6,24 +6,24 @@ on:
 
 jobs:
   release:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           # fetch-depth: 0 is required for the change log to work correctly.
           # For the details please see https://goreleaser.com/ci/actions/
           fetch-depth: 0
 
       - name: Set up Go
-        uses: actions/setup-go@v2
+        uses: actions/setup-go@v7
         with:
-          go-version: 1.19
+          go-version-file: go.mod
 
       - name: Run GoReleaser for Rport Build
-        uses: goreleaser/goreleaser-action@v2
+        uses: goreleaser/goreleaser-action@v7
         with:
-          version: latest
+          version: "~> v2"
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -31,7 +31,7 @@ jobs:
       - name: Get Rport Build Commit Info
         id: rport_commit_info
         run: |
-          echo ::set-output name=commit_sha::$(git rev-parse HEAD)
+          echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
 
 #      - name: Checkout, build and release RPort Plus

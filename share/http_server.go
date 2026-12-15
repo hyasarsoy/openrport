@@ -105,7 +105,7 @@ func (h *HTTPServer) Wait() error {
 		return errors.New("Already closed")
 	}
 	select {
-	case <-h.running:
+	case <-h.running: //nolint:errcheck // only signals that the server stopped
 		return nil
 	case <-h.ctx.Done():
 		h.logger.Debugf("context canceled")

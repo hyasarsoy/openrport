@@ -718,7 +718,7 @@ func (c *Client) checkTunnelAllowed(payload []byte) (*comm.CheckTunnelAllowedRes
 // Can only be called once.
 func (c *Client) Wait(ctx context.Context) (err error) {
 	select {
-	case <-c.runningc:
+	case <-c.runningc: //nolint:errcheck // only signals that the client stopped
 	case <-ctx.Done():
 		c.Logger.Debugf("context canceled during client wait")
 		err = ctx.Err()

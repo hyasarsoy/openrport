@@ -52,15 +52,62 @@ func NewTunnelConnectorSSH(tp *InternalTunnelProxy) *TunnelProxyConnectorSSH {
 // InitRouter called when tunnel proxy is started
 func (tc *TunnelProxyConnectorSSH) InitRouter(router *mux.Router) *mux.Router {
 	router.Use(tc.tunnelProxy.noCache)
+	router.Use(securityHeaders)
 	router.Use(tc.handleFormValues)
 
+	// The websocket needs a token, which is only given out by the pages below.
 	router.Handle("/websocket-tunnel", tc.guacWebsocketServer)
 	router.HandleFunc("/js/guacamole-common.min.js", serveGuacamoleCommonJS)
 
-	router.HandleFunc("/", tc.serveIndex)
-	router.HandleFunc("/createToken", tc.serveTunnelStarter).Methods(http.MethodPost)
+	router.Handle("/", tc.requireLogin(http.HandlerFunc(tc.serveIndex)))
+	router.Handle("/createToken", tc.requireLogin(http.HandlerFunc(tc.serveTunnelStarter))).Methods(http.MethodPost)
 
 	return router
+}
+
+// securityHeaders keeps the pages of the terminal out of frames and their URLs out of referrers.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// requireLogin lets only signed-in users of the rport server with access to the client pass, if configured.
+// Forms must be sent by a page of the tunnel proxy itself.
+func (tc *TunnelProxyConnectorSSH) requireLogin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !sameOrigin(r) {
+			tc.tunnelProxy.Logger.Infof("TunnelProxyConnectorSSH: rejected request from another origin %q", r.Header.Get("Origin"))
+			tc.tunnelProxy.sendHTML(w, http.StatusForbidden, "This form can be sent from this page only.")
+			return
+		}
+		if !tc.tunnelProxy.Config.SSHTerminalRequireLogin {
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		provider := tc.tunnelProxy.Config.SSHCredentials
+		if provider == nil {
+			tc.tunnelProxy.sendHTML(w, http.StatusForbidden, "The ssh terminal requires a login, which is not available.")
+			return
+		}
+
+		_, err := provider.AuthorizeSSHTerminal(r, tc.tunnelProxy.ClientID)
+		switch {
+		case err == nil:
+			next.ServeHTTP(w, r)
+		case errors.Is(err, ErrSSHCredentialsNotAuthenticated):
+			tc.tunnelProxy.sendHTML(w, http.StatusUnauthorized, "Sign in to the rport user interface in this browser, then reload this page.")
+		case errors.Is(err, ErrSSHTerminalForbidden):
+			tc.tunnelProxy.sendHTML(w, http.StatusForbidden, "Your user is not allowed to open a terminal on this client.")
+		default:
+			tc.tunnelProxy.Logger.Errorf("TunnelProxyConnectorSSH: cannot authorize user: %v", err)
+			tc.tunnelProxy.sendHTML(w, http.StatusInternalServerError, "The login could not be checked.")
+		}
+	})
 }
 
 func serveGuacamoleCommonJS(w http.ResponseWriter, _ *http.Request) {

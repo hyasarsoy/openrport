@@ -1,67 +1,107 @@
 package chshare
 
 import (
+	"fmt"
 	"net"
 	"net/http"
 	"strings"
+	"sync/atomic"
 )
 
-func RemoteIP(r *http.Request) string {
-	ips := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
+// trustedProxies holds the networks of the reverse proxies whose X-Forwarded-For header is trusted.
+var trustedProxies atomic.Pointer[[]*net.IPNet]
 
-	ip, _, err := net.SplitHostPort(r.RemoteAddr)
+// DefaultTrustedProxies are the proxies trusted without configuration: those running on the same host.
+var DefaultTrustedProxies = []string{"127.0.0.0/8", "::1/128"}
+
+func init() {
+	if err := SetTrustedProxies(DefaultTrustedProxies); err != nil {
+		panic(err)
+	}
+}
+
+// SetTrustedProxies sets the networks of the reverse proxies whose X-Forwarded-For header is trusted.
+// Each entry is an IP address or a network in CIDR notation. An empty list trusts no proxy.
+func SetTrustedProxies(networks []string) error {
+	parsed, err := ParseNetworks(networks)
 	if err != nil {
-		ips = append(ips, r.RemoteAddr)
-	} else {
-		ips = append(ips, ip)
+		return err
 	}
-
-	publicIP, ok := firstValidIP(ips, false)
-	if ok {
-		return publicIP
-	}
-
-	privateIP, ok := firstValidIP(ips, true)
-	if ok {
-		return privateIP
-	}
-
-	return ips[0]
+	trustedProxies.Store(&parsed)
+	return nil
 }
 
-func firstValidIP(ips []string, allowPrivate bool) (string, bool) {
-	for _, ipStr := range ips {
-		ip := net.ParseIP(strings.TrimSpace(ipStr))
+// ParseNetworks parses a list of IP addresses and networks in CIDR notation. Empty entries are skipped.
+func ParseNetworks(networks []string) ([]*net.IPNet, error) {
+	parsed := make([]*net.IPNet, 0, len(networks))
+	for _, n := range networks {
+		n = strings.TrimSpace(n)
+		if n == "" {
+			continue
+		}
+		if ip := net.ParseIP(n); ip != nil {
+			bits := 128
+			if ip.To4() != nil {
+				bits = 32
+			}
+			parsed = append(parsed, &net.IPNet{IP: ip, Mask: net.CIDRMask(bits, bits)})
+			continue
+		}
+		_, ipNet, err := net.ParseCIDR(n)
+		if err != nil {
+			return nil, fmt.Errorf("%q is not an IP address or a network in CIDR notation", n)
+		}
+		parsed = append(parsed, ipNet)
+	}
+	return parsed, nil
+}
+
+// NetworksContain reports whether one of the networks contains the IP address.
+func NetworksContain(networks []*net.IPNet, ip net.IP) bool {
+	if ip == nil {
+		return false
+	}
+	for _, n := range networks {
+		if n.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+func isTrustedProxy(ip net.IP) bool {
+	networks := trustedProxies.Load()
+	return networks != nil && NetworksContain(*networks, ip)
+}
+
+// RemoteIP returns the IP address of the peer that sent the request.
+//
+// The X-Forwarded-For header is set by the sender and can hold anything. It is only used, if the request comes
+// directly from a trusted proxy, see SetTrustedProxies. Then the right most address that is not a trusted proxy
+// itself is returned, which is the address the outermost trusted proxy has seen.
+func RemoteIP(r *http.Request) string {
+	peer := r.RemoteAddr
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		peer = host
+	}
+
+	peerIP := net.ParseIP(peer)
+	if !isTrustedProxy(peerIP) {
+		return peer
+	}
+
+	forwarded := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	for i := len(forwarded) - 1; i >= 0; i-- {
+		ip := net.ParseIP(strings.TrimSpace(forwarded[i]))
 		if ip == nil {
-			continue
+			// an invalid entry ends the chain that can be trusted
+			break
 		}
-		if allowPrivate {
-			return ip.String(), true
+		if !isTrustedProxy(ip) {
+			return ip.String()
 		}
-		if ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || isPrivate(ip) {
-			continue
-		}
-		return ip.String(), true
+		peerIP = ip
 	}
-	return "", false
-}
 
-// This implementation is copied from go's `IP.IsPrivate`, it can be removed when we upgrade to go 17.
-// isPrivate reports whether ip is a private address, according to
-// RFC 1918 (IPv4 addresses) and RFC 4193 (IPv6 addresses).
-func isPrivate(ip net.IP) bool {
-	if ip4 := ip.To4(); ip4 != nil {
-		// Following RFC 1918, Section 3. Private Address Space which says:
-		//   The Internet Assigned Numbers Authority (IANA) has reserved the
-		//   following three blocks of the IP address space for private internets:
-		//     10.0.0.0        -   10.255.255.255  (10/8 prefix)
-		//     172.16.0.0      -   172.31.255.255  (172.16/12 prefix)
-		//     192.168.0.0     -   192.168.255.255 (192.168/16 prefix)
-		return ip4[0] == 10 ||
-			(ip4[0] == 172 && ip4[1]&0xf0 == 16) ||
-			(ip4[0] == 192 && ip4[1] == 168)
-	}
-	// Following RFC 4193, Section 8. IANA Considerations which says:
-	//   The IANA has assigned the FC00::/7 prefix to "Unique Local Unicast".
-	return len(ip) == net.IPv6len && ip[0]&0xfe == 0xfc
+	return peerIP.String()
 }

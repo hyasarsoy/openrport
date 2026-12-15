@@ -52,6 +52,19 @@ Paste into the terminal with Ctrl+Shift+V or the middle mouse button.
 The host key of the remote ssh server is not verified. The connection between the rport server and the remote
 machine is the tunnel, which the rport client has opened to its own ssh server.
 
+## Who can open the terminal
+
+The page of the terminal is only served to users who
+
+* are signed in to the rport server. The page reads the API token from the cookie of the user interface, which
+  requires the patched user interface and tunnels served under the host name of the user interface. Without the
+  user interface, send the token in the header `Authorization: Bearer <TOKEN>`.
+* have the permission `tunnels`,
+* have access to the client of the tunnel.
+
+All others get an error, before any credentials can be entered. The ACL of the tunnel applies in addition.
+Set `ssh_terminal_require_login = false` in the `[server]` section to protect the page by the ACL only.
+
 ## Stored credentials
 
 Credentials can be stored in the [vault](../get-started/no13-vault.md) of the rport server. Create a vault entry
@@ -76,7 +89,8 @@ A stored credential can be used, if all of the following is true.
 * The vault is unlocked.
 * The entry belongs to the client of the tunnel, or to no client.
 
-Each use is written to the log of the server with the user, the client and the ID of the entry.
+Each use is written to the log of the server and to the audit log (application `vault`, action
+`ssh.credential.use`) with the user, the client and the ID of the entry.
 
 Keep in mind: everybody who can use a stored credential gets a shell on the remote machine with it.
 Restrict the vault entries with `required_group`, and tunnels with `acl`.

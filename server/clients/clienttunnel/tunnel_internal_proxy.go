@@ -41,7 +41,10 @@ type InternalTunnelProxyConfig struct {
 	GuacdAddress string   `mapstructure:"guacd_address"`
 	CORS         []string `mapstructure:"tunnel_cors"`
 	Enabled      bool
-	// SSHCredentials gives the ssh terminal access to credentials stored on the server. It is set by the server.
+	// SSHTerminalRequireLogin restricts the browser based ssh terminal to signed-in users of the rport server.
+	SSHTerminalRequireLogin bool `mapstructure:"ssh_terminal_require_login"`
+	// SSHCredentials authenticates the users of the ssh terminal and gives it access to credentials stored on the
+	// server. It is set by the server.
 	SSHCredentials SSHCredentialProvider `mapstructure:"-"`
 }
 

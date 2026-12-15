@@ -23,7 +23,7 @@ R={
 'useClientAccess.2e13f3c1.js':[
 (r'w(m.pairingUrl,{method:"post",data:t})',r'w(m.pairingUrl,{method:"post",data:t,headers:String(m.pairingUrl).indexOf(location.origin+"/")===0?{Authorization:"Bearer "+decodeURIComponent((document.cookie.match(/(?:^|; )token=([^;]*)/)||[])[1]||"")}:{}})',1)],
 'entry.91d7abef.js':[
-(r'e.set("token",d,{expires:v}),e.set("is_authenticated",!0,{expires:v})',r'e.remove("token",{path:"/dashboard"}),e.remove("is_authenticated",{path:"/dashboard"}),e.set("token",d,{expires:v,path:"/"}),e.set("is_authenticated",!0,{expires:v,path:"/"})',1),
+(r'e.set("token",d,{expires:v}),e.set("is_authenticated",!0,{expires:v})',r'e.remove("token",{path:"/dashboard"}),e.remove("is_authenticated",{path:"/dashboard"}),e.set("token",d,{expires:v,path:"/",secure:location.protocol==="https:",sameSite:"strict"}),e.set("is_authenticated",!0,{expires:v,path:"/",secure:location.protocol==="https:",sameSite:"strict"})',1),
 (r'function S(){e.remove("token"),e.remove("is_authenticated")}',r'function S(){e.remove("token",{path:"/"}),e.remove("is_authenticated",{path:"/"}),e.remove("token",{path:"/dashboard"}),e.remove("is_authenticated",{path:"/dashboard"}),e.remove("token"),e.remove("is_authenticated")}',1)],
 '_slug_.7bf04a1c.js':[
 (r'e(n)==="rdp"||e(n)==="forwarding"&&e(d)==="rdp"?(a(),T("div",',r'e(n)==="rdp"||e(n)==="ssh"||e(n)==="forwarding"&&e(d)==="rdp"?(a(),T("div",',2),

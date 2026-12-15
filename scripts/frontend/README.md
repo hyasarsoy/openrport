@@ -24,6 +24,9 @@ cache after the patch.
 | `ClientAccessInstall.0f852ada.js`, `index.4166a9f4.js` | The install command only gets the options the installer of this fork knows: `-x` for remote commands and `-s` for remote scripts. The options for file transfer, sudo and Tacoscript are hidden. |
 | `_slug_.7bf04a1c.js` | "Add tunnel" offers "Open SSH in the browser" for the service SSH. It is checked by default, as "Enable RDP via browser" is. |
 | `useTunnels.2e65fc8b.js` | "Launch Tunnel" opens the terminal page for a ssh tunnel with http proxy, without asking for a username. "Copy" copies the URL of the page. |
-| `entry.91d7abef.js` | The cookies `token` and `is_authenticated` are set for the path `/`. Before, they got the path of the page the user was on. A reload on another page signed the user out, and the ssh terminal could not see the session, which it needs for stored credentials. |
+| `entry.91d7abef.js` | The cookies `token` and `is_authenticated` are set for the path `/`. Before, they got the path of the page the user was on. A reload on another page signed the user out, and the ssh terminal could not see the session, which it needs for stored credentials. Both cookies get the attributes `Secure` (over https) and `SameSite=Strict`, so they are neither sent without TLS nor with requests coming from other sites. |
+
+To apply a newer version of the script to files that have been patched before, copy the originals back first:
+`cp /var/lib/rport/docroot.orig-nuxt/* /var/lib/rport/docroot/_nuxt/`.
 
 The file names contain the hash of the build. A newer build of the user interface needs a new version of the script.

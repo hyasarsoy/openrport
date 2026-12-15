@@ -24,6 +24,14 @@ type sshCredentialProviderMock struct {
 	credentials map[int]*SSHCredential
 	gotClientID string
 	getCalls    int
+	authErr     error
+	authCalls   int
+}
+
+func (m *sshCredentialProviderMock) AuthorizeSSHTerminal(_ *http.Request, clientID string) (string, error) {
+	m.authCalls++
+	m.gotClientID = clientID
+	return "user-1", m.authErr
 }
 
 func (m *sshCredentialProviderMock) ListSSHCredentials(_ *http.Request, clientID string) ([]SSHCredentialRef, error) {
@@ -387,4 +395,77 @@ func TestNewTunnelProxyConnectorSSH(t *testing.T) {
 	tp.Tunnel.Remote.Scheme = &scheme
 
 	assert.IsType(t, &TunnelProxyConnectorSSH{}, NewTunnelProxyConnector(tp))
+}
+
+func newTestSSHConnectorWithLogin(provider SSHCredentialProvider) (*TunnelProxyConnectorSSH, http.Handler) {
+	tc, _ := newTestSSHConnector(provider)
+	tc.tunnelProxy.Config.SSHTerminalRequireLogin = true
+	return tc, tc.InitRouter(mux.NewRouter())
+}
+
+func TestSSHTerminalRequiresLogin(t *testing.T) {
+	testCases := []struct {
+		name       string
+		provider   *sshCredentialProviderMock
+		wantStatus int
+		wantBody   string
+	}{
+		{name: "signed in", provider: &sshCredentialProviderMock{}, wantStatus: http.StatusOK, wantBody: "SSH Terminal"},
+		{name: "not signed in", provider: &sshCredentialProviderMock{authErr: ErrSSHCredentialsNotAuthenticated}, wantStatus: http.StatusUnauthorized, wantBody: "Sign in"},
+		{name: "no access to the client", provider: &sshCredentialProviderMock{authErr: ErrSSHTerminalForbidden}, wantStatus: http.StatusForbidden, wantBody: "not allowed"},
+		{name: "login cannot be checked", provider: &sshCredentialProviderMock{authErr: assert.AnError}, wantStatus: http.StatusInternalServerError},
+		{name: "no provider", wantStatus: http.StatusForbidden},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var provider SSHCredentialProvider
+			if tc.provider != nil {
+				provider = tc.provider
+			}
+			connector, handler := newTestSSHConnectorWithLogin(provider)
+
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "https://rport.example.com:20001/", nil))
+			assert.Equal(t, tc.wantStatus, w.Code)
+			assert.Contains(t, w.Body.String(), tc.wantBody)
+			assert.Equal(t, "DENY", w.Header().Get("X-Frame-Options"))
+
+			w = postForm(handler, "https://rport.example.com:20001", url.Values{"username": {"root"}, "password": {"secret"}})
+			assert.Equal(t, tc.wantStatus, w.Code)
+			if tc.wantStatus == http.StatusOK {
+				assert.Len(t, connector.tokenStore.tokens, 1)
+				assert.Equal(t, "client-1", tc.provider.gotClientID)
+			} else {
+				assert.Empty(t, connector.tokenStore.tokens)
+				assert.NotContains(t, w.Body.String(), "websocket-tunnel")
+			}
+		})
+	}
+}
+
+func TestSSHTerminalRejectsFormsOfOtherOrigins(t *testing.T) {
+	for _, requireLogin := range []bool{false, true} {
+		provider := &sshCredentialProviderMock{}
+		connector, handler := newTestSSHConnector(provider)
+		if requireLogin {
+			connector, handler = newTestSSHConnectorWithLogin(provider)
+		}
+
+		w := postForm(handler, "https://evil.example.com", url.Values{"username": {"root"}, "password": {"secret"}})
+
+		assert.Equal(t, http.StatusForbidden, w.Code)
+		assert.Empty(t, connector.tokenStore.tokens)
+		assert.Zero(t, provider.authCalls)
+	}
+}
+
+func TestSSHTerminalWithoutLoginRequirement(t *testing.T) {
+	provider := &sshCredentialProviderMock{authErr: ErrSSHCredentialsNotAuthenticated}
+	_, handler := newTestSSHConnector(provider)
+
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "https://rport.example.com:20001/", nil))
+
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Zero(t, provider.authCalls)
 }

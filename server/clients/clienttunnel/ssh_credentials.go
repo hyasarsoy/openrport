@@ -20,6 +20,8 @@ var (
 	ErrSSHCredentialsNotAuthenticated = errors.New("not signed in")
 	// ErrSSHCredentialsForbidden is returned if the user is not allowed to use stored credentials.
 	ErrSSHCredentialsForbidden = errors.New("not allowed to use stored credentials")
+	// ErrSSHTerminalForbidden is returned if the user is not allowed to open a terminal on the client.
+	ErrSSHTerminalForbidden = errors.New("not allowed to open a terminal on this client")
 	// ErrSSHCredentialsVaultLocked is returned if the vault is locked or not initialized.
 	ErrSSHCredentialsVaultLocked = errors.New("vault is locked")
 	// ErrSSHCredentialNotFound is returned if there is no such credential for the client.
@@ -41,9 +43,11 @@ type SSHCredential struct {
 	PrivateKey string
 }
 
-// SSHCredentialProvider gives the ssh tunnel proxy access to credentials stored on the server.
-// Both methods authenticate and authorize the user by the given request.
+// SSHCredentialProvider authenticates the users of the ssh terminal and gives it access to credentials stored on
+// the server. All methods authenticate and authorize the user by the given request.
 type SSHCredentialProvider interface {
+	// AuthorizeSSHTerminal returns the name of the signed-in user, if allowed to open tunnels to the client.
+	AuthorizeSSHTerminal(r *http.Request, clientID string) (string, error)
 	ListSSHCredentials(r *http.Request, clientID string) ([]SSHCredentialRef, error)
 	GetSSHCredential(r *http.Request, clientID string, id int) (*SSHCredential, error)
 }

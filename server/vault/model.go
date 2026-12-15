@@ -50,6 +50,8 @@ type ValueKey struct {
 	CreatedBy string    `json:"created_by" db:"created_by"`
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
 	Key       string    `json:"key" db:"key"`
+	// RequiredGroup is the user group a user must be a member of to read the value. Empty for no restriction.
+	RequiredGroup string `json:"required_group" db:"required_group"`
 }
 
 type StoredValue struct {

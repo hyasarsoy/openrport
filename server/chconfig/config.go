@@ -72,6 +72,11 @@ type APIConfig struct {
 	MaxRequestBytes        int64    `mapstructure:"max_request_bytes"`
 	MaxFilePushSize        int64    `mapstructure:"max_filepush_size"`
 	CORS                   []string `mapstructure:"cors"`
+	// AllowedNetworks restricts the API and the user interface to requests from these IP addresses and networks.
+	AllowedNetworks       []string `mapstructure:"allowed_networks"`
+	AllowedNetworksParsed []*net.IPNet
+	// StrictTransportSecurity makes browsers use https only for the host name of the API, on all ports.
+	StrictTransportSecurity bool `mapstructure:"strict_transport_security"`
 
 	TwoFATokenDelivery       string                 `mapstructure:"two_fa_token_delivery"`
 	TwoFATokenTTLSeconds     int                    `mapstructure:"two_fa_token_ttl_seconds"`
@@ -158,6 +163,8 @@ type ServerConfig struct {
 	InternalTunnelProxyConfig            clienttunnel.InternalTunnelProxyConfig `mapstructure:",squash"`
 	JobsMaxResults                       int                                    `mapstructure:"jobs_max_results"`
 	AcmeHTTPPort                         int                                    `mapstructure:"acme_http_port"`
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header is used to get the IP address of a visitor.
+	TrustedProxies []string `mapstructure:"trusted_proxies"`
 
 	// DEPRECATED, only here for backwards compatibility
 	MaxRequestBytes       int64 `mapstructure:"max_request_bytes"`
@@ -393,6 +400,10 @@ func (c *Config) ParseAndValidate(mLog *logger.MemLogger) error {
 		mLog.Info("server setting 'enable_ws_test_endpoints' is deprecated and will be removed soon. Use the setting in api section instead.")
 	}
 
+	if err := chshare.SetTrustedProxies(c.Server.TrustedProxies); err != nil {
+		return fmt.Errorf("invalid server.trusted_proxies: %w", err)
+	}
+
 	if err := c.Server.parseAndValidateURLs(); err != nil {
 		return err
 	}
@@ -532,6 +543,11 @@ func (c *Config) parseAndValidateAPI(mLog *logger.MemLogger) error {
 		}
 
 		c.API.CORS = parseAndValidateCORS(mLog, c.API.CORS)
+
+		c.API.AllowedNetworksParsed, err = chshare.ParseNetworks(c.API.AllowedNetworks)
+		if err != nil {
+			return fmt.Errorf("invalid api.allowed_networks: %w", err)
+		}
 
 	} else {
 		// API disabled

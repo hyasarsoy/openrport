@@ -18,3 +18,8 @@ properties:
   created_by:
     type: string
     description: User name who created this vault entry
+  required_group:
+    type: string
+    description: >-
+      if filled, users not belonging to this group are not allowed to read the
+      decrypted value

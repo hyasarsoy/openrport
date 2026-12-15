@@ -41,6 +41,8 @@ type InternalTunnelProxyConfig struct {
 	GuacdAddress string   `mapstructure:"guacd_address"`
 	CORS         []string `mapstructure:"tunnel_cors"`
 	Enabled      bool
+	// SSHCredentials gives the ssh terminal access to credentials stored on the server. It is set by the server.
+	SSHCredentials SSHCredentialProvider `mapstructure:"-"`
 }
 
 func (c *InternalTunnelProxyConfig) ParseAndValidate() error {
@@ -104,7 +106,9 @@ func (c *InternalTunnelProxyConfig) validateHost() error {
 }
 
 type InternalTunnelProxy struct {
-	Tunnel               *Tunnel
+	Tunnel *Tunnel
+	// ClientID is the id of the client the tunnel belongs to.
+	ClientID             string
 	Logger               *logger.Logger
 	Config               *InternalTunnelProxyConfig
 	Host                 string

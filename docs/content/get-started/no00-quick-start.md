@@ -16,7 +16,7 @@ It's intended to be read by developers and experienced users who want to learn w
 
 ### Binaries
 
-We provide pre-compiled binaries. You can download them [here](https://github.com/openrport/openrport/releases).
+We provide pre-compiled binaries. You can download them from the [releases page](https://github.com/openrport/openrport/releases).
 
 ### From source
 

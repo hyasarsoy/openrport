@@ -45,7 +45,8 @@ However, it's crucial to remain wary of potential server resource saturation, pa
 - **Tuning:**
   - Modify the `max_concurrent_ssh_handshake` based on past data,
  anticipated load patterns, and server performance metrics post-downtimes.
-  - **Binary Search Tuning**: Begin with the total client count and methodically halve the `max_concurrent_ssh_handshake` value until a stable configuration is pinpointed.
+  - **Binary Search Tuning**: Begin with the total client count and methodically halve the
+    `max_concurrent_ssh_handshake` value until a stable configuration is pinpointed.
   - **Number of cores**: from our experimentation one of the limits was CPU and in this scenario
   we found the total number of cores divided by 2 to yield most stable results.
 

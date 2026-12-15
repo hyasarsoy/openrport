@@ -33,8 +33,8 @@ To run the guacamole server `guacd` you have the following options:
 
 * Use the pre-compiled packges for Ubuntu or Debian we have perpared to run the `guacd` just for RPort.
   [downloads and instructions](https://github.com/openrport/rport-guacamole/releases)
-* Build the Guacamole Server from source and run it, which is described
-  [here](http://guacamole.incubator.apache.org/doc/gug/installing-guacamole.html).
+* Build the Guacamole Server from source and run it, which is described in the
+  [Guacamole installation guide](http://guacamole.incubator.apache.org/doc/gug/installing-guacamole.html).
 * Use one of the provided Docker images for guacd,
   e.g. from [linuxserver.io](https://docs.linuxserver.io/images/docker-guacd)
 

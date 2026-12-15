@@ -47,8 +47,8 @@ Test if you set up the API properly by querying its status with `curl -s -u admi
 {{< hint type=tip >}}
 The API always returns a minified json formatted response. The large output is hard to read. In all further examples,
 we use the command-line tool [jq](https://stedolan.github.io/jq/) to reformat the json with line breaks and indentation
-for better readability. `jq`is included in almost any distribution, for Windows you can download it
-[here](https://stedolan.github.io/jq/download/).
+for better readability. `jq`is included in almost any distribution, for Windows you can get it from the
+[jq download page](https://stedolan.github.io/jq/download/).
 {{< /hint >}}
 
 Example of a human-readable API status

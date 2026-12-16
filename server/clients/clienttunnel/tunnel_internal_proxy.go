@@ -41,6 +41,11 @@ type InternalTunnelProxyConfig struct {
 	GuacdAddress string   `mapstructure:"guacd_address"`
 	CORS         []string `mapstructure:"tunnel_cors"`
 	Enabled      bool
+	// SSHTerminalRequireLogin restricts the browser based ssh terminal to signed-in users of the rport server.
+	SSHTerminalRequireLogin bool `mapstructure:"ssh_terminal_require_login"`
+	// SSHCredentials authenticates the users of the ssh terminal and gives it access to credentials stored on the
+	// server. It is set by the server.
+	SSHCredentials SSHCredentialProvider `mapstructure:"-"`
 }
 
 func (c *InternalTunnelProxyConfig) ParseAndValidate() error {
@@ -104,7 +109,9 @@ func (c *InternalTunnelProxyConfig) validateHost() error {
 }
 
 type InternalTunnelProxy struct {
-	Tunnel               *Tunnel
+	Tunnel *Tunnel
+	// ClientID is the id of the client the tunnel belongs to.
+	ClientID             string
 	Logger               *logger.Logger
 	Config               *InternalTunnelProxyConfig
 	Host                 string

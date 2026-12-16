@@ -139,7 +139,9 @@ func ConvertToClientPayload(client *clientdata.CalculatedClient, fields []query.
 		case "ip_addresses":
 			p.IPAddresses = &client.IPAddresses
 		case "client_configuration":
-			p.ClientConfiguration = &client.ClientConfiguration
+			// The configuration holds the credentials of the client, which users must not see.
+			redacted := client.ClientConfiguration.Redacted()
+			p.ClientConfiguration = &redacted
 		case "groups":
 			p.Groups = &client.Groups
 		case "connection_state":

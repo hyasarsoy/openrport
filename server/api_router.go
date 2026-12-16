@@ -297,6 +297,8 @@ func (al *APIListener) initRouter() {
 		}).Handler)
 	}
 
+	r.Use(al.securityHeadersMiddleware)
+	r.Use(al.allowedNetworksMiddleware)
 	r.Use(handlers.CompressHandler)
 	r.Use(handlers.RecoveryHandler(
 		handlers.PrintRecoveryStack(true),

@@ -3,6 +3,12 @@ on:
   push:
     tags:
       - "*"
+  # Build and test the MSI when its sources change, so a broken build shows up before a release.
+  pull_request:
+    paths:
+      - ".github/workflows/release-msi.yml"
+      - ".github/scripts/msi-*.ps1"
+      - "opt/resource/**"
 
 permissions:
   contents: write
@@ -26,6 +32,7 @@ jobs:
       - name: Test MSI major upgrade
         run: .github/scripts/msi-test-install-upgrade.ps1
       - name: Publish MSI
+        if: github.ref_type == 'tag'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MSI_UPLOAD_TOKEN: ${{ secrets.MSI_UPLOAD_TOKEN }}

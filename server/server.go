@@ -277,6 +277,8 @@ func NewServer(ctx context.Context, config *chconfig.Config, opts *ServerOpts) (
 	if err != nil {
 		return nil, err
 	}
+	// lets the browser based ssh terminal use credentials stored in the vault
+	config.Server.InternalTunnelProxyConfig.SSHCredentials = s.apiListener
 
 	s.capabilities = capabilities.NewServerCapabilities(&config.Monitoring)
 

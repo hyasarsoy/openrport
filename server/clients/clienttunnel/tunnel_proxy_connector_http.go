@@ -58,7 +58,28 @@ func (tc *TunnelProxyConnectorHTTP) serveHTTP(w http.ResponseWriter, r *http.Req
 			return
 		}
 	}
+	stripSessionCookies(r)
 	tc.reverseProxy.ServeHTTP(w, r)
+}
+
+// sessionCookieNames are the cookies the rport user interface keeps the session of a signed-in user in.
+var sessionCookieNames = map[string]bool{"token": true, "is_authenticated": true}
+
+// stripSessionCookies removes the session cookies of the rport user interface from a request.
+// Browsers send cookies to all ports of a host. Without this, the API token of the user would be forwarded
+// to the service behind every tunnel that is served under the host name of the user interface.
+func stripSessionCookies(r *http.Request) {
+	cookies := r.Cookies()
+	if len(cookies) == 0 {
+		return
+	}
+	r.Header.Del("Cookie")
+	for _, c := range cookies {
+		if !sessionCookieNames[c.Name] {
+			// a request cookie, which has a name and a value only
+			r.AddCookie(&http.Cookie{Name: c.Name, Value: c.Value}) //nolint:gosec
+		}
+	}
 }
 
 func (tc *TunnelProxyConnectorHTTP) addHostHeader(next http.Handler) http.Handler {
